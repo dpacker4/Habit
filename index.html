@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10131b">
+<meta name="description" content="Your personal habit and progress tracker.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>HabitPacker</title>
+<style>
+:root{color-scheme:dark;--bg:#10131b;--panel:#191e2a;--panel2:#222938;--line:#30394a;--text:#f4f6fb;--muted:#9aa6b8;--accent:#b9f27c;--accent2:#e0ffbd;--gold:#f5ca73;--red:#ff8c8c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;padding-bottom:86px}
+button,input,select{font:inherit}button{cursor:pointer}
+.app{max-width:760px;margin:auto;padding:20px 16px 30px}
+header{display:flex;align-items:center;justify-content:space-between;margin:8px 0 24px}
+.brand{font-size:25px;font-weight:800;letter-spacing:-.8px}.brand span{color:var(--accent)}
+.date{color:var(--muted);font-size:13px}.xp-pill{background:#283322;color:var(--accent);padding:8px 12px;border-radius:999px;font-weight:750}
+h1{font-size:27px;line-height:1.15;margin:4px 0 6px;letter-spacing:-.7px}h2{font-size:18px;margin:0 0 14px}
+.sub{color:var(--muted);margin:0 0 20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:17px;margin:14px 0}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.progress-track{height:9px;background:#30394a;border-radius:20px;overflow:hidden;margin:13px 0 8px}
+.progress-fill{height:100%;background:var(--accent);border-radius:20px;transition:width .2s}
+.muted{color:var(--muted)}.small{font-size:12px}.habit{display:flex;align-items:center;gap:12px;padding:13px 0;border-top:1px solid var(--line)}
+.habit:first-of-type{border-top:0}.habit-main{flex:1;min-width:0}.habit-name{font-weight:650}.habit-meta{font-size:12px;color:var(--muted);margin-top:3px}
+.check{width:29px;height:29px;border:1.5px solid #566176;border-radius:10px;background:transparent;color:#10131b;font-weight:900}
+.check.done{background:var(--accent);border-color:var(--accent)}
+.btn{border:0;border-radius:13px;background:var(--accent);color:#17200f;padding:11px 15px;font-weight:800}
+.btn.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+.btn.ghost{background:transparent;color:var(--muted);padding:8px}
+.btn.danger{background:#42282e;color:#ffb4b4}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.stat{background:var(--panel2);padding:13px;border-radius:14px}.stat strong{display:block;font-size:22px}.stat span{font-size:11px;color:var(--muted)}
+nav{position:fixed;z-index:5;bottom:0;left:0;right:0;background:#151a25ee;backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;justify-content:center;padding:8px max(8px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom))}
+nav button{flex:1;max-width:150px;border:0;background:transparent;color:var(--muted);padding:8px 4px;border-radius:12px;font-size:11px}
+nav button.active{color:var(--accent);background:#293322}nav b{display:block;font-size:18px;margin-bottom:2px}
+.page{display:none}.page.active{display:block}
+input,select{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;color:var(--text);outline:none}
+label{display:block;color:var(--muted);font-size:12px;margin:12px 0 6px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.weekdays{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.day{border:1px solid var(--line);background:var(--panel2);color:var(--muted);border-radius:10px;padding:8px 10px;font-size:12px}
+.day.selected{background:#293322;border-color:#71984b;color:var(--accent)}
+.reward{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}.reward:first-of-type{border-top:0}
+.reward-icon{width:40px;height:40px;border-radius:13px;background:#303322;display:grid;place-items:center;font-size:20px}
+.bar-row{display:grid;grid-template-columns:34px 1fr 34px;gap:8px;align-items:center;margin:11px 0;font-size:12px;color:var(--muted)}
+.bar{height:10px;border-radius:20px;background:var(--panel2);overflow:hidden}.bar i{display:block;height:100%;background:var(--accent);border-radius:20px}
+.empty{padding:22px 8px;text-align:center;color:var(--muted)}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:20px;width:min(92vw,480px);padding:20px}
+dialog::backdrop{background:#0009}.dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#293322;color:var(--accent);padding:10px 15px;border-radius:12px;display:none;z-index:10;box-shadow:0 8px 30px #0006}
+@media(min-width:600px){.app{padding:28px 24px 40px}.stats{gap:14px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header><div><div class="brand">Habit<span>Packer</span></div><div class="date" id="todayLabel"></div></div><div class="xp-pill">✦ <span id="topXP">0</span> XP</div></header>
+
+<section class="page active" id="homePage">
+  <h1>Small steps.<br>Real momentum.</h1><p class="sub" id="greeting">Your week, one habit at a time.</p>
+  <div class="card">
+    <div class="row"><div><div class="muted small">THIS WEEK</div><h2 style="margin:3px 0 0">Your progress</h2></div><strong id="weekPercent">0%</strong></div>
+    <div class="progress-track"><div class="progress-fill" id="weekProgress" style="width:0%"></div></div>
+    <div class="row small muted"><span id="weekDone">0 completed</span><span id="weekTarget">0 target check-ins</span></div>
+  </div>
+  <div class="row" style="margin:22px 2px 8px"><h2 style="margin:0">Today's habits</h2><span class="muted small" id="todayCount">0 / 0</span></div>
+  <div class="card" id="todayHabits"></div>
+  <div class="stats">
+    <div class="stat"><strong id="streakStat">0 🔥</strong><span>BEST STREAK</span></div>
+    <div class="stat"><strong id="pointsStat">0</strong><span>XP EARNED</span></div>
+    <div class="stat"><strong id="activeStat">0</strong><span>ACTIVE HABITS</span></div>
+  </div>
+  <div class="card"><div class="row"><div><h2 style="margin:0">Quick note</h2><div class="muted small">A thought for today</div></div><span>✎</span></div><label for="dailyNote">Your note</label><input id="dailyNote" placeholder="What went well today?"></div>
+</section>
+
+<section class="page" id="habitsPage">
+  <div class="row"><div><h1>My habits</h1><p class="sub">Set a weekly target that works for you.</p></div><button class="btn" id="addHabitBtn">＋ Add</button></div>
+  <div id="habitList" class="card"></div>
+</section>
+
+<section class="page" id="statsPage">
+  <h1>Your progress</h1><p class="sub">Consistency over perfection.</p>
+  <div class="stats">
+    <div class="stat"><strong id="monthRate">0%</strong><span>THIS MONTH</span></div>
+    <div class="stat"><strong id="monthDone">0</strong><span>CHECK-INS</span></div>
+    <div class="stat"><strong id="longestStreak">0</strong><span>LONGEST STREAK</span></div>
+  </div>
+  <div class="card"><h2>This week</h2><div id="weeklyChart"></div></div>
+  <div class="card"><h2>Monthly overview</h2><div id="monthlyOverview" class="muted small"></div></div>
+</section>
+
+<section class="page" id="rewardsPage">
+  <h1>Your rewards</h1><p class="sub">Make consistency feel rewarding.</p>
+  <div class="card"><div class="muted small">AVAILABLE BALANCE</div><div style="font-size:32px;font-weight:850;color:var(--accent);margin:4px 0"><span id="rewardXP">0</span> XP</div><div class="muted small">Spend points on rewards you set for yourself.</div></div>
+  <div class="row"><h2>Reward shelf</h2><button class="btn secondary" id="addRewardBtn">＋ Add reward</button></div>
+  <div class="card" id="rewardList"></div>
+</section>
+
+<section class="page" id="settingsPage">
+  <h1>Settings</h1><p class="sub">Make HabitPacker yours.</p>
+  <div class="card">
+    <h2>Reminders</h2>
+    <label><input type="checkbox" id="reminderEnabled" style="width:auto;margin-right:8px"> Enable daily reminder</label>
+    <label for="reminderTime">Reminder time</label><input type="time" id="reminderTime" value="20:00">
+    <p class="muted small">Browser notifications require permission. On Android, reminders are most reliable while the app/browser is active; background scheduled notifications are not guaranteed in this starter version.</p>
+    <button class="btn secondary" id="testReminder">Enable / test notifications</button>
+  </div>
+  <div class="card">
+    <h2>Your data</h2><p class="muted small">Your habits, check-ins, notes and rewards are stored locally in this browser on this device.</p>
+    <div class="actions"><button class="btn secondary" id="exportData">Export backup</button><button class="btn secondary" id="importData">Import backup</button><input type="file" id="importFile" accept="application/json" hidden></div>
+  </div>
+  <div class="card"><h2>About</h2><div class="muted small">HabitPacker · Personal habit tracker · Version 1.0</div></div>
+</section>
+</div>
+
+<nav>
+<button class="active" data-page="homePage"><b>⌂</b>Home</button>
+<button data-page="habitsPage"><b>☷</b>Habits</button>
+<button data-page="statsPage"><b>▥</b>Stats</button>
+<button data-page="rewardsPage"><b>♜</b>Rewards</button>
+<button data-page="settingsPage"><b>⚙</b>Settings</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<dialog id="habitDialog">
+<form id="habitForm" method="dialog">
+<h2 id="habitDialogTitle">Add a habit</h2>
+<input type="hidden" id="habitId">
+<label for="habitName">Habit name</label><input id="habitName" maxlength="50" placeholder="e.g. Go to the gym" required>
+<div class="form-grid">
+<div><label for="habitTarget">Weekly target</label><input id="habitTarget" type="number" min="1" max="7" value="3" required></div>
+<div><label for="habitXP">XP per check-in</label><input id="habitXP" type="number" min="1" max="100" value="10" required></div>
+</div>
+<label>Preferred days (optional)</label><div class="weekdays" id="dayPicker"></div>
+<div class="dialog-actions"><button type="button" class="btn secondary" id="cancelHabit">Cancel</button><button class="btn" type="submit">Save habit</button></div>
+</form>
+</dialog>
+
+<dialog id="rewardDialog">
+<form id="rewardForm" method="dialog">
+<h2>Add a reward</h2><input type="hidden" id="rewardId">
+<label for="rewardName">Reward</label><input id="rewardName" maxlength="60" placeholder="e.g. Movie night" required>
+<label for="rewardCost">XP cost</label><input id="rewardCost" type="number" min="1" max="100000" value="100" required>
+<div class="dialog-actions"><button type="button" class="btn secondary" id="cancelReward">Cancel</button><button class="btn" type="submit">Save reward</button></div>
+</form>
+</dialog>
+<script src="app.js"></script>
+</body></html>

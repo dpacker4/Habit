@@ -3,6 +3,7 @@ const today=()=>new Date().toLocaleDateString('en-CA');
 const dateObj=s=>new Date(s+'T12:00:00');
 const dayNames=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const defaultState={habits:[],logs:{},rewards:[],xp:0,spent:0,notes:{},settings:{reminderEnabled:false,reminderTime:'20:00'}};
+defaultState.settings.theme={bg:'#f7f4fb',panel:'#ffffff',panel2:'#eee8f7',line:'#ddd3eb',text:'#30283b',muted:'#796f86',accent:'#9b7bd1'};
 let state=loadState();
 function loadState(){try{return {...defaultState,...JSON.parse(localStorage.getItem('habitpacker-v1')||'{}')};}catch{return structuredClone(defaultState)}}
 function save(){localStorage.setItem('habitpacker-v1',JSON.stringify(state));render()}

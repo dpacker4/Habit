@@ -101,6 +101,14 @@ dialog::backdrop{background:#0009}.dialog-actions{display:flex;justify-content:f
 <section class="page" id="settingsPage">
   <h1>Settings</h1><p class="sub">Make HabitPacker yours.</p>
   <div class="card">
+    <h2>App appearance</h2><p class="muted small">Lavender by default. Customise the main colours used throughout the app.</p>
+    <label for="themeBg">App background</label><input type="color" id="themeBg" value="#f7f4fb">
+    <label for="themePanel">Cards and surfaces</label><input type="color" id="themePanel" value="#ffffff">
+    <label for="themeAccent">Accent colour</label><input type="color" id="themeAccent" value="#9b7bd1">
+    <label for="themeText">Main text</label><input type="color" id="themeText" value="#30283b">
+    <button class="btn secondary" id="resetTheme">Reset lavender theme</button>
+  </div>
+  <div class="card">
     <h2>Reminders</h2>
     <label><input type="checkbox" id="reminderEnabled" style="width:auto;margin-right:8px"> Enable daily reminder</label>
     <label for="reminderTime">Reminder time</label><input type="time" id="reminderTime" value="20:00">

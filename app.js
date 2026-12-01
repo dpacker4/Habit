@@ -70,3 +70,6 @@ render=function(){originalRender();applyTheme();renderNewFeatures()};
 $('habitInsightSelect').addEventListener('change',renderHabitInsight);
 ['bg','panel','accent','text'].forEach(k=>{let el=$('theme'+k[0].toUpperCase()+k.slice(1));el.addEventListener('input',e=>{state.settings.theme[k]=e.target.value;applyTheme();localStorage.setItem('habitpacker-v1',JSON.stringify(state))})});
 $('resetTheme').onclick=()=>{state.settings.theme={...lavender};save();toast('Lavender theme restored')};
+
+// Run the expanded render once after registering the new views and theme controls.
+render();

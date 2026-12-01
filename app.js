@@ -3,6 +3,7 @@ const today=()=>new Date().toLocaleDateString('en-CA');
 const dateObj=s=>new Date(s+'T12:00:00');
 const dayNames=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const defaultState={habits:[],logs:{},rewards:[],xp:0,spent:0,notes:{},settings:{reminderEnabled:false,reminderTime:'20:00'}};
+defaultState.settings.theme={bg:'#f7f4fb',panel:'#ffffff',panel2:'#eee8f7',line:'#ddd3eb',text:'#30283b',muted:'#796f86',accent:'#9b7bd1'};
 let state=loadState();
 function loadState(){try{return {...defaultState,...JSON.parse(localStorage.getItem('habitpacker-v1')||'{}')};}catch{return structuredClone(defaultState)}}
 function save(){localStorage.setItem('habitpacker-v1',JSON.stringify(state));render()}
@@ -45,3 +46,27 @@ $('exportData').onclick=()=>{let blob=new Blob([JSON.stringify(state,null,2)],{t
 $('importData').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{try{let data=JSON.parse(await e.target.files[0].text());if(!data.habits||!data.logs)throw Error();state={...defaultState,...data};save();toast('Backup imported')}catch{alert('That backup file could not be read.')}};
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 render();
+/* HabitPacker progress expansion; keeps the original localStorage schema and keys. */
+const legacyRender=render;
+const lavender={bg:'#f7f4fb',panel:'#ffffff',panel2:'#eee8f7',line:'#ddd3eb',text:'#30283b',muted:'#796f86',accent:'#9b7bd1'};
+state.settings={...state.settings,theme:{...lavender,...(state.settings?.theme||{})}};
+function applyTheme(){Object.entries(state.settings.theme).forEach(([k,v])=>document.documentElement.style.setProperty('--'+k,v));['bg','panel','accent','text'].forEach(k=>{const el=$('theme'+k[0].toUpperCase()+k.slice(1));if(el)el.value=state.settings.theme[k]})}
+function levelData(){return {level:Math.floor(Math.max(0,state.xp)/100)+1,progress:Math.max(0,state.xp)%100}}
+function totalChecks(){return Object.keys(state.logs).filter(k=>state.logs[k]).length}
+function streakHabit(h){let best=0,run=0,d=new Date();d.setDate(d.getDate()-364);for(let i=0;i<365;i++){let key=logKey(h.id,todayFromDate(d));if(activeOn(h,todayFromDate(d))){if(state.logs[key]){run++;best=Math.max(best,run)}else run=0}d.setDate(d.getDate()+1)}return best}
+function renderNewFeatures(){
+ const l=levelData();$('levelLabel').textContent='LEVEL '+l.level;$('levelProgress').style.width=l.progress+'%';$('levelProgressText').textContent=l.progress+' / 100 XP to level '+(l.level+1);
+ let now=new Date(),y=now.getFullYear(),m=now.getMonth(),n=new Date(y,m+1,0).getDate(),offset=new Date(y,m,1).getDay(),cells=Array(offset).fill('<span class="heat-empty"></span>'),done=0,target=0;
+ for(let day=1;day<=n;day++){let d=[y,String(m+1).padStart(2,'0'),String(day).padStart(2,'0')].join('-'),hs=state.habits.filter(h=>activeOn(h,d)),c=hs.filter(h=>checked(h.id,d)).length;if(dateObj(d)<=now){done+=c;target+=hs.length}let level=!hs.length||!c?0:c/hs.length<.34?1:c/hs.length<.67?2:c/hs.length<1?3:4;cells.push('<span class="heat-cell heat-'+level+'" title="'+d+': '+c+'/'+hs.length+'">'+day+'</span>')}
+ $('heatmap').innerHTML='<div class="heat-weekdays">'+['S','M','T','W','T','F','S'].map(x=>'<span>'+x+'</span>').join('')+'</div><div class="heat-grid">'+cells.join('')+'</div><div class="heat-legend">Less <i class="heat-0"></i><i class="heat-1"></i><i class="heat-2"></i><i class="heat-3"></i><i class="heat-4"></i> More</div>';
+ $('habitInsightSelect').innerHTML=state.habits.map(h=>'<option value="'+esc(h.id)+'">'+esc(h.name)+'</option>').join('');
+ renderHabitInsight();
+ let total=totalChecks(),streak=Math.max(0,...state.habits.map(streakHabit)),ach=[['First step','Complete your first check-in',total>=1],['Finding a rhythm','Complete 10 check-ins',total>=10],['Habit builder','Complete 50 check-ins',total>=50],['Unstoppable','Complete 100 check-ins',total>=100],['Rising star','Earn 250 XP',state.xp>=250],['Four digits','Earn 1,000 XP',state.xp>=1000],['One-week streak','Reach a 7-day streak',streak>=7],['Monthly momentum','Reach a 30-day streak',streak>=30]];
+ $('achievements').innerHTML=ach.map(x=>'<div class="achievement '+(x[2]?'unlocked':'')+'"><span>'+(x[2]?'🏆':'🔒')+'</span><div><strong>'+x[0]+'</strong><small>'+x[1]+'</small></div></div>').join('');
+}
+function renderHabitInsight(){let h=state.habits.find(x=>x.id===$('habitInsightSelect').value)||state.habits[0];if(!h){$('habitInsight').innerHTML='<p class="muted small">Add a habit to see its statistics.</p>';return}let logs=Object.keys(state.logs).filter(k=>k.startsWith(h.id+'_')&&state.logs[k]).map(k=>k.slice(h.id.length+1)).sort(),y=new Date().getFullYear(),m=new Date().getMonth(),count=logs.filter(d=>d.slice(0,7)===y+'-'+String(m+1).padStart(2,'0')).length,scheduled=0;for(let d=1;d<=new Date(y,m+1,0).getDate();d++){let s=[y,String(m+1).padStart(2,'0'),String(d).padStart(2,'0')].join('-');if(dateObj(s)<=new Date()&&activeOn(h,s))scheduled++}let rate=scheduled?Math.round(count/scheduled*100):0;$('habitInsight').innerHTML='<div class="stats"><div class="stat"><strong>'+logs.length+'</strong><span>TOTAL CHECK-INS</span></div><div class="stat"><strong>'+streakFor(h)+'</strong><span>CURRENT STREAK</span></div><div class="stat"><strong>'+streakHabit(h)+'</strong><span>BEST STREAK</span></div></div><div class="stats detail-stats"><div class="stat"><strong>'+rate+'%</strong><span>THIS MONTH</span></div><div class="stat"><strong>'+count+'</strong><span>MONTH CHECK-INS</span></div><div class="stat"><strong>'+logs.length*h.xp+'</strong><span>XP FROM HABIT</span></div></div><p class="muted small">First: '+(logs[0]||'—')+' · Most recent: '+(logs.at(-1)||'—')+' · Weekly target: '+h.target+'</p>'}
+const originalRender=render;
+render=function(){originalRender();applyTheme();renderNewFeatures()};
+$('habitInsightSelect').addEventListener('change',renderHabitInsight);
+['bg','panel','accent','text'].forEach(k=>{let el=$('theme'+k[0].toUpperCase()+k.slice(1));el.addEventListener('input',e=>{state.settings.theme[k]=e.target.value;applyTheme();localStorage.setItem('habitpacker-v1',JSON.stringify(state))})});
+$('resetTheme').onclick=()=>{state.settings.theme={...lavender};save();toast('Lavender theme restored')};
